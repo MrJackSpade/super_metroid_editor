@@ -7,6 +7,7 @@ import com.supermetroid.editor.headless.SmeditBuildRequest
 import com.supermetroid.editor.headless.SmeditBuildService
 import com.supermetroid.editor.headless.SmeditColorizeRequest
 import com.supermetroid.editor.headless.SmeditPatchCatalog
+import com.supermetroid.editor.rebirth.RebirthModExporter
 import com.supermetroid.editor.rom.RoomMapExporter
 import com.supermetroid.editor.rom.RomParser
 import com.supermetroid.editor.util.StagedOutputs
@@ -75,6 +76,7 @@ fun main(args: Array<String>) {
                 }
             }
             "build" -> cmdBuild(json, romPath, commandArgs)
+            "rebirth" -> cmdRebirth(requireNotNull(romPath), commandArgs)
             "patches" -> cmdPatches(json)
             "schemas" -> cmdSchemas(json)
             "schema" -> cmdSchema(json, commandArgs)
@@ -94,6 +96,30 @@ fun main(args: Array<String>) {
         System.err.println("Error: ${e.message ?: "invalid argument"}")
         exitProcess(1)
     }
+}
+
+private fun cmdRebirth(romPath: String, args: List<String>) {
+    val options = mutableMapOf<String, String>()
+    val rooms = mutableSetOf<String>()
+    val iter = args.iterator()
+    while (iter.hasNext()) {
+        val arg = iter.next()
+        require(iter.hasNext()) { "$arg needs a value." }
+        when (arg) {
+            "--edited", "--id", "--name", "-o" -> options[arg] = iter.next()
+            "--room" -> rooms += iter.next().removePrefix("0x").uppercase()
+            else -> throw IllegalArgumentException("Unknown rebirth option: $arg")
+        }
+    }
+    fun option(key: String) = requireNotNull(options[key]) {
+        "Usage: --rom <original> rebirth --edited <edited ROM> --id <mod id> --name <mod name> -o <new folder> [--room <hex ID>]..."
+    }
+    val folder = File(option("-o"))
+    require(!folder.exists()) { "$folder is there already." }
+    val report = RebirthModExporter(RomParser.loadRom(romPath), RomParser.loadRom(option("--edited")))
+        .export(folder, option("--id"), option("--name"), rooms)
+    println("Exported the terrain of: ${report.rooms.joinToString()}")
+    report.notCarried.forEach { println("NOT carried, $it") }
 }
 
 private fun cmdTrainingData(input: File, parser: RomParser, json: Json, args: List<String>) {
