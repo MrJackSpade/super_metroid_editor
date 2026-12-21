@@ -29,7 +29,7 @@ The command line does the same from two ROMs: `rebirth --edited <edited ROM> --i
 ## Download
 
 Get the latest release of this fork from [GitHub Releases](https://github.com/MrJackSpade/super_metroid_editor/releases):
-macOS (`.dmg`), Windows (`.msi`), or Linux (`.deb`). Releases include the Java runtime and Asar assembler.
+macOS (`.dmg`), Windows (`.zip` with the `.exe`, or `.msi`), or Linux (`.deb`). Releases include the Java runtime and Asar assembler.
 
 ## Getting Started
 
