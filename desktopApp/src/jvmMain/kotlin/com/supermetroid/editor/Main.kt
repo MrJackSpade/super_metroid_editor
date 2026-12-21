@@ -1330,6 +1330,16 @@ fun main() = application {
                             enabled = romEditable && !editorState.romBuildInProgress && !asmWorkspaceState.busy,
                             shape = RoundedCornerShape(6.dp),
                         ) { Text("Export IPS", fontSize = fs.body, softWrap = false) }
+                        Button(
+                            modifier = Modifier.defaultMinSize(minWidth = ProjectToolbarActionMinWidth),
+                            contentPadding = ProjectToolbarActionPadding,
+                            onClick = {
+                                val parser = romParser ?: return@Button
+                                scope.launch { editorState.exportToRebirthAsync(parser) }
+                            },
+                            enabled = romEditable && !editorState.romBuildInProgress && !asmWorkspaceState.busy,
+                            shape = RoundedCornerShape(6.dp),
+                        ) { Text("Export Rebirth Mod", fontSize = fs.body, softWrap = false) }
                         Box {
                             OutlinedButton(
                                 onClick = { settingsOpen = !settingsOpen },

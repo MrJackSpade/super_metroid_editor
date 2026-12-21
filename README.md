@@ -10,9 +10,25 @@ project without leaving the app.
 
 [Download](#download) · [Features](#features) · [Screenshots](#screenshots) · [Build from source](#building-from-source) · [Documentation](#documentation)
 
+## Mods for Super Metroid: Rebirth
+
+This is a fork of [SMEDIT](https://github.com/kennycason/super_metroid_editor) that also exports a project's rooms as a mod of
+[Super Metroid: Rebirth](https://github.com/MrJackSpade/SuperMetroidDecomp), game version 2.1.0 or later.
+
+1. Make a project from the original Super Metroid (Japan, USA) ROM, and edit its rooms or make new ones.
+2. Press **Export Rebirth Mod**. The mod is written beside the project, as `<project>-rebirth.zip`.
+3. In the game, open **MODS**, choose **IMPORT**, and pick the zip.
+
+- **In the mod:** terrain, new rooms, doors and their caps, items, stations, enemies, scrolling, water, lava and weather, music, backgrounds,
+  the pause map, and tiles you drew.
+- **Not in the mod:** patches, assembly code, Samus's and enemies' drawings, sound and text, and new kinds of object or enemy. Bosses stay in
+  their own rooms. What your rooms have that could not be carried is listed in `<project>-rebirth.txt`, beside the mod.
+
+The command line does the same from two ROMs: `rebirth --edited <edited ROM> --id <mod id> --name <mod name> -o <mod.zip>`.
+
 ## Download
 
-Get the latest release from [GitHub Releases](https://github.com/kennycason/super_metroid_editor/releases):
+Get the latest release of this fork from [GitHub Releases](https://github.com/MrJackSpade/super_metroid_editor/releases):
 macOS (`.dmg`), Windows (`.msi`), or Linux (`.deb`). Releases include the Java runtime and Asar assembler.
 
 ## Getting Started

@@ -13937,6 +13937,9 @@ class EditorState(
     suspend fun exportToRomAsync(romParser: RomParser, onProgress: (String) -> Unit = {}) =
         saves.exportProjectAsync(romParser, ips = false, onProgress)
     internal suspend fun exportToIpsAsync(romParser: RomParser) = saves.exportProjectAsync(romParser, ips = true)
+
+    /** Exports the project's rooms as a mod of Super Metroid: Rebirth; the path of its zip, or null where it could not be made. */
+    internal suspend fun exportToRebirthAsync(romParser: RomParser) = saves.exportRebirthAsync(romParser)
     internal fun buildRomPreview(romParser: RomParser, onBuildOutput: (String) -> Unit = {}) =
         saves.buildRomPreview(romParser, onBuildOutput)
 }

@@ -231,7 +231,20 @@ internal class ProjectSaveCoordinator(private val editor: EditorState) {
         return export(prepareBuild(romParser), ips, ::postStatus)
     }
 
-    suspend fun exportProjectAsync(romParser: RomParser, ips: Boolean, onProgress: (String) -> Unit = {}): String? {
+    suspend fun exportRebirthAsync(romParser: RomParser): String? = exportAsync(romParser, "Rebirth mod", {}) { request, progress ->
+        var latest = ""
+        var result: RomBuildResult? = null
+        val path = ProjectFileService.exportRebirth(request.snapshot, request.parser, ::editorLog, { latest = it; progress(it) }, request.path) { result = it }
+        finishBuild(request, result, latest)
+        path
+    }
+
+    suspend fun exportProjectAsync(romParser: RomParser, ips: Boolean, onProgress: (String) -> Unit = {}): String? =
+        exportAsync(romParser, if (ips) "IPS" else "ROM", onProgress) { request, progress -> export(request, ips, progress) }
+
+    private suspend fun exportAsync(
+        romParser: RomParser, kind: String, onProgress: (String) -> Unit, export: (BuildRequest, (String) -> Unit) -> String?,
+    ): String? {
         if (romBuildInProgress || project.romPath.isEmpty()) return null
         val owner = project
         val path = projectFilePath
@@ -243,11 +256,11 @@ internal class ProjectSaveCoordinator(private val editor: EditorState) {
         }
         romBuildInProgress = true
         return try {
-            report("Preparing ${if (ips) "IPS" else "ROM"} build…")
+            report("Preparing $kind build…")
             yield()
             if (project !== owner || projectFilePath != path || !saveProjectWithSources(romParser)) return null
             val request = prepareBuild(romParser)
-            runBackgroundBuildWithProgress(::report) { progress -> export(request, ips, progress) }
+            runBackgroundBuildWithProgress(::report) { progress -> export(request, progress) }
         } finally {
             romBuildInProgress = false
         }

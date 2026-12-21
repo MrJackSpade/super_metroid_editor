@@ -7,7 +7,7 @@ import com.supermetroid.editor.headless.SmeditBuildRequest
 import com.supermetroid.editor.headless.SmeditBuildService
 import com.supermetroid.editor.headless.SmeditColorizeRequest
 import com.supermetroid.editor.headless.SmeditPatchCatalog
-import com.supermetroid.editor.rebirth.RebirthModExporter
+import com.supermetroid.editor.rebirth.RebirthModExport
 import com.supermetroid.editor.rom.RoomMapExporter
 import com.supermetroid.editor.rom.RomParser
 import com.supermetroid.editor.util.StagedOutputs
@@ -100,26 +100,31 @@ fun main(args: Array<String>) {
 
 private fun cmdRebirth(romPath: String, args: List<String>) {
     val options = mutableMapOf<String, String>()
-    val rooms = mutableSetOf<String>()
+    val rooms = mutableMapOf<Int, String>()
+    var everything = false
     val iter = args.iterator()
-    while (iter.hasNext()) {
-        val arg = iter.next()
-        require(iter.hasNext()) { "$arg needs a value." }
-        when (arg) {
-            "--edited", "--id", "--name", "-o" -> options[arg] = iter.next()
-            "--room" -> rooms += iter.next().removePrefix("0x").uppercase()
-            else -> throw IllegalArgumentException("Unknown rebirth option: $arg")
+    while (iter.hasNext()) when (val arg = iter.next()) {
+        "--edited", "--id", "--name", "-o" -> { require(iter.hasNext()) { "$arg needs a value." }; options[arg] = iter.next() }
+        "--every-room" -> everything = true
+        "--new-room" -> {
+            require(iter.hasNext()) { "$arg needs a value." }
+            val (room, name) = iter.next().split('=', limit = 2).also { require(it.size == 2) { "--new-room is given as <hex ID>=<name>." } }
+            rooms[room.toInt(16)] = name
         }
+        else -> throw IllegalArgumentException("Unknown rebirth option: $arg")
     }
     fun option(key: String) = requireNotNull(options[key]) {
-        "Usage: --rom <original> rebirth --edited <edited ROM> --id <mod id> --name <mod name> -o <new folder> [--room <hex ID>]..."
+        "Usage: --rom <original> rebirth --edited <edited ROM> --id <mod id> --name <mod name> -o <new folder, or .zip> [--new-room <hex ID>=<name>]... [--every-room]"
     }
-    val folder = File(option("-o"))
-    require(!folder.exists()) { "$folder is there already." }
-    val report = RebirthModExporter(RomParser.loadRom(romPath), RomParser.loadRom(option("--edited")))
-        .export(folder, option("--id"), option("--name"), rooms)
-    println("Exported the terrain of: ${report.rooms.joinToString()}")
-    report.notCarried.forEach { println("NOT carried, $it") }
+    val out = File(option("-o"))
+    val mod = RebirthModExport(RomParser.loadRom(romPath), RomParser.loadRom(option("--edited")), rooms, option("--id"), option("--name")).make(everything)
+    if (out.extension == "zip") {
+        require(!out.exists()) { "$out is there already." }
+        out.writeBytes(RebirthModExport.zip(mod.files))
+    } else RebirthModExport.write(mod.files, out)
+    println("Rooms: ${mod.rooms.size}. ${mod.rooms.take(40).joinToString()}")
+    if (mod.carriedTiles > 0) println("Tiles Rebirth has no picture of, which the mod carries: ${mod.carriedTiles}")
+    mod.notCarried.forEach { println("NOT carried, $it") }
 }
 
 private fun cmdTrainingData(input: File, parser: RomParser, json: Json, args: List<String>) {

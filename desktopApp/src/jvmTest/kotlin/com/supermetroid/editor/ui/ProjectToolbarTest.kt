@@ -109,7 +109,7 @@ class ProjectToolbarTest {
             val scene = ComposeScene()
             val surface = Surface.makeRasterN32Premul(width, 400)
             val theme = EditorThemeState().apply { fontSize.value = font }
-            val labels = listOf("NEW", "OPEN", "BUILD*", "RUN", "EMU", "Validate", "Save*", "Export ROM", "Export IPS", "Settings")
+            val labels = listOf("NEW", "OPEN", "BUILD*", "RUN", "EMU", "Validate", "Save*", "Export ROM", "Export IPS", "Export Rebirth Mod", "Settings")
             try {
                 scene.constraints = Constraints.fixed(width, 400)
                 scene.setContent {

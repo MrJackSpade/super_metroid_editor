@@ -44,6 +44,8 @@ import com.supermetroid.editor.rom.RomSegmentPlacement
 import com.supermetroid.editor.rom.RomWriteKind
 import com.supermetroid.editor.rom.TileGraphics
 import com.supermetroid.editor.rom.words
+import com.supermetroid.editor.rebirth.RebirthModExport
+import com.supermetroid.editor.util.StagedOutputs
 import java.io.File
 import java.security.MessageDigest
 
@@ -143,6 +145,33 @@ internal object ProjectFileService {
                 publishRoomData(project, projectFilePath, romParser, built, onLog)
                 onPublished(built)
             }
+        }
+    }
+
+    /** Writes the project's rooms as a mod of Super Metroid: Rebirth beside the project, with what the mod does not carry in a text file beside it. */
+    internal fun exportRebirth(
+        project: SmEditProject, romParser: RomParser, onLog: (String) -> Unit, onStatus: (String) -> Unit, projectFilePath: String,
+        onBuilt: (RomBuildResult) -> Unit = {},
+    ): String? {
+        val built = buildRom(project, romParser, onLog, onStatus, projectFilePath) ?: return null
+        onBuilt(built)
+        return withBuildFailureReport(project, projectFilePath, onLog, onStatus, "Rebirth export failed safely") { status ->
+            status("Converting the rooms for Rebirth…")
+            val paths = ProjectPaths.forProject(projectFilePath)
+            val id = paths.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "smedit-mod" }
+            val rooms = project.newRooms.associate { room -> requireNotNull(built.newRoomIds[room.id]) { "The build placed no room for ${room.name}." } to room.name }
+            val mod = RebirthModExport(RomParser(built.loadedRom), RomParser(built.resultRom), rooms, id, paths.name).make()
+            val rom = paths.romOutput(project)
+            val zip = File(rom.parentFile, "${rom.nameWithoutExtension}-rebirth.zip")
+            val report = File(rom.parentFile, "${rom.nameWithoutExtension}-rebirth.txt")
+            val bytes = RebirthModExport.zip(mod.files)
+            StagedOutputs(listOf(paths.projectFile, paths.resolveBaseRom(project.romPath)), listOf(zip, report)).publish { target, temp ->
+                if (target == zip) temp.writeBytes(bytes) else temp.writeText(mod.report())
+            }
+            mod.notCarried.forEach { onLog("Not in the Rebirth mod: $it") }
+            val left = if (mod.notCarried.isEmpty()) "" else " Not everything could be carried: see ${report.name}."
+            "Exported Rebirth mod: ${zip.absolutePath} (${mod.rooms.size} rooms).$left".let { onLog(it); status(it) }
+            zip.absolutePath
         }
     }
 
