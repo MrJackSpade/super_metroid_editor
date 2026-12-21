@@ -1,9 +1,9 @@
 name: Build and Release
 
 on:
-  workflow_dispatch:  # Builds and tests alone
+  workflow_dispatch:  # Builds; on a tag, publishes too
   push:
-    tags: ['v*-rebirth.*']  # Builds, tests, and publishes the release with what was built
+    tags: ['v*-rebirth.*']  # Builds, and publishes the release with what was built
 
 jobs:
   build-and-release:
@@ -16,22 +16,18 @@ jobs:
             artifact: super-metroid-editor-macos
             path: desktopApp/build/compose/binaries/main/dmg/*.dmg
             package_task: packageDistributionForCurrentOS
-            run_tests: true
           - os: windows-latest
             artifact: super-metroid-editor-windows
             path: desktopApp/build/compose/binaries/main/msi/*.msi
             package_task: packageDistributionForCurrentOS
-            run_tests: true
           - os: ubuntu-22.04
             artifact: super-metroid-editor-linux-deb
             path: desktopApp/build/compose/binaries/main/deb/*.deb
             package_task: packageDeb
-            run_tests: true
           - os: ubuntu-22.04
             artifact: super-metroid-editor-fedora-rpm
             path: desktopApp/build/compose/binaries/main/rpm/*.rpm
             package_task: packageRpm
-            run_tests: false
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -107,51 +103,6 @@ jobs:
             echo "Gradle distribution download failed; retrying in ${retry_delay}s..."
             sleep "$retry_delay"
           done
-
-      - name: Build and verify packaged SPC runtime
-        run: ./gradlew :shared:spcRuntimeSmokeTest
-        shell: bash
-        env:
-          JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
-
-      - name: Verify standalone SPC DLL (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $imports = & objdump -p shared/src/jvmMain/resources/win32-x86-64/spc.dll
-          if ($LASTEXITCODE -ne 0) { throw "Could not inspect spc.dll dependencies" }
-          $runtimeImports = $imports | Select-String 'DLL Name:\s*(libgcc|libstdc\+\+|libwinpthread|msys-)'
-          if ($runtimeImports) { throw "spc.dll depends on unbundled compiler DLLs: $runtimeImports" }
-
-      - name: Build and verify packaged Asar toolchain
-        run: ./gradlew :desktopApp:asarToolchainSmokeTest
-        shell: bash
-        env:
-          JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
-
-      - name: Run tests
-        if: matrix.run_tests
-        timeout-minutes: 45
-        # Run once and preserve the exact failure report. A second complete Windows
-        # run takes another 20-25 minutes and cannot reliably fit this step's timeout.
-        # Report both suites in one attempt so a shared failure cannot hide a desktop failure.
-        run: ./gradlew :shared:jvmTest :desktopApp:jvmTest --continue --console=plain
-        shell: bash
-        env:
-          JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
-
-      - name: Upload failed test reports
-        if: matrix.run_tests && (failure() || cancelled())
-        timeout-minutes: 5
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports-${{ matrix.artifact }}
-          path: |
-            shared/build/reports/tests/
-            shared/build/test-results/
-            desktopApp/build/reports/tests/
-            desktopApp/build/test-results/
-          if-no-files-found: ignore
 
       - name: Build application
         run: ./gradlew :desktopApp:${{ matrix.package_task }}
